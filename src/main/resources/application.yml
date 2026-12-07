@@ -7,7 +7,8 @@ rag:
   embedding-model: all-MiniLM-L6-v2
   chunk-size: 1000
   chunk-overlap: 200
-  max-distance: 1.2
+  # Squared-L2 cutoff. 1.4 is the lowest value with full recall on the eval golden set; see README "Tuning max-distance".
+  max-distance: 1.4
   # OpenAI-compatible chat API. Defaults to a local Ollama server.
   # Any non-empty key works for Ollama; it does not check the value.
   # For Groq cloud instead: base URL https://api.groq.com/openai/v1 and a real GROQ_API_KEY.
@@ -15,6 +16,8 @@ rag:
   groq-base-url: http://localhost:11434/v1
   # Small local model. A 20B model is slow on an Intel Mac.
   llm-model: llama3.2:3b
+  # 0 = (near) deterministic decoding: grounded Q&A should not be creative, and eval runs must be repeatable.
+  llm-temperature: 0.0
   # Set false once indexes exist (mirrors commenting out the build block in app.py)
   build-index-on-startup: true
   run-query-on-startup: true

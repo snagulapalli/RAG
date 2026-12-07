@@ -35,8 +35,40 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 }
 
-tasks.withType<Test> {
-    useJUnitPlatform()
+// Fast unit tests only. Tests tagged "eval" load the embedding model and (for generation evals)
+// call the LLM, so they run via `./gradlew eval` instead.
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("eval")
+    }
+}
+
+val evalTask = tasks.register<Test>("eval") {
+    group = "verification"
+    description = "Runs RAG evals (retrieval, generation, prompt-injection) tagged @Tag(\"eval\")."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("eval")
+    }
+    maxHeapSize = "1g"
+    outputs.upToDateWhen { false }   // always re-run: results depend on data/, the model and the LLM
+    doFirst { delete(layout.buildDirectory.file("eval/summary.md")) }
+    finalizedBy("evalSummary")   // runs even when the eval fails, which is when you most want the table
+    testLogging {
+        showStandardStreams = true
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+tasks.register("evalSummary") {
+    group = "verification"
+    description = "Prints the combined eval summary table written by the eval task."
+    doLast {
+        val summary = layout.buildDirectory.file("eval/summary.md").get().asFile
+        if (summary.exists()) println("\n==== EVAL SUMMARY ====" + summary.readText())
+    }
 }
 
 // DJL HuggingFace tokenizers 0.30.0+ ships no native library for Intel Macs (osx-x86_64).

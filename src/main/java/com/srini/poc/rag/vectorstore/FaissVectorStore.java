@@ -138,7 +138,8 @@ public class FaissVectorStore {
     }
 
     public synchronized List<SearchHit> query(String queryText, int topK) {
-        log.info("[INFO] Querying vector store for: '{}'", queryText);
+        // Collapse CR/LF so a crafted query cannot forge extra log lines.
+        log.info("[INFO] Querying vector store for: '{}'", queryText.replaceAll("[\\r\\n]+", " "));
         float[] query = embeddingService.embed(queryText);
         return search(query, topK);
     }

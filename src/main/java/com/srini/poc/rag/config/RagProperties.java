@@ -13,6 +13,7 @@ public record RagProperties(
         String groqApiKey,
         String groqBaseUrl,
         String llmModel,
+        double llmTemperature,
         boolean buildIndexOnStartup,
         boolean runQueryOnStartup,
         String defaultQuery,

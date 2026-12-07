@@ -36,6 +36,12 @@ public class GroqChatClient {
     }
 
     public String chat(String prompt) {
+        return chat(null, prompt);
+    }
+
+    /** Sends a trusted system message (may be null) separately from the untrusted user message. */
+    public String chat(String systemPrompt, String userMessage) {
+        String prompt = userMessage;
         if (properties.groqApiKey() == null || properties.groqApiKey().isBlank()) {
             throw new IllegalStateException("GROQ_API_KEY is not set. Export it or set rag.groq-api-key.");
         }
@@ -45,7 +51,13 @@ public class GroqChatClient {
 
         ObjectNode body = objectMapper.createObjectNode();
         body.put("model", properties.llmModel());
+        body.put("temperature", properties.llmTemperature());
         ArrayNode messages = body.putArray("messages");
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            ObjectNode system = messages.addObject();
+            system.put("role", "system");
+            system.put("content", systemPrompt);
+        }
         ObjectNode user = messages.addObject();
         user.put("role", "user");
         user.put("content", prompt);

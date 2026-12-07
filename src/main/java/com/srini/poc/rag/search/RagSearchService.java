@@ -49,6 +49,21 @@ public class RagSearchService {
     }
 
     public String searchAndSummarize(String query, int topK) {
+        return answer(query, topK).text();
+    }
+
+    /** Full pipeline, returning the answer plus the retrieval that fed it (used by the eval harness). */
+    public RagAnswer answer(String query, int topK) {
+        RetrievalResult retrieval = retrieve(query, topK);
+        if (retrieval.isEmpty()) {
+            return new RagAnswer("No relevant documents found.", retrieval);
+        }
+        String raw = groqChatClient.chat(PromptBuilder.SYSTEM, PromptBuilder.userMessage(query, retrieval.context()));
+        return new RagAnswer(OutputGuard.sanitize(raw, retrieval.rankedSources()), retrieval);
+    }
+
+    /** Retrieval half only: no LLM call. Deterministic for a given index and query. */
+    public RetrievalResult retrieve(String query, int topK) {
         if (vectorStore.isEmpty()) {
             vectorStore.ensureReady();
         }
@@ -57,6 +72,7 @@ public class RagSearchService {
                 .filter(r -> r.distance() < maxDistance)
                 .toList();
 
+        List<RetrievedHit> hits = new ArrayList<>();
         List<String> parts = new ArrayList<>();
         Set<String> seen = new HashSet<>();
 
@@ -69,6 +85,7 @@ public class RagSearchService {
                     .map(m::get)
                     .collect(Collectors.joining(" > "));
             log.info("[HIT] {}  {}  [{}]", String.format(Locale.ROOT, "%.3f", hit.distance()), name, section);
+            hits.add(new RetrievedHit(name, hit.distance(), section));
 
             if (src.toLowerCase(Locale.ROOT).endsWith(".md")) {
                 if (!seen.add(src)) {
@@ -76,45 +93,23 @@ public class RagSearchService {
                 }
                 try {
                     String full = Files.readString(Path.of(src), StandardCharsets.UTF_8);
-                    parts.add("[Source: " + name + " | full document]\n" + full);
+                    parts.add(PromptBuilder.documentBlock(name, "full document", full));
                 } catch (IOException e) {
                     log.warn("Could not read full markdown {}: {}", src, e.getMessage());
-                    parts.add("[Source: " + name + " | page " + m.getOrDefault("page_label", "?") + "]\n"
-                            + m.getOrDefault("text", ""));
+                    parts.add(PromptBuilder.documentBlock(name,
+                            "page " + m.getOrDefault("page_label", "?"), m.getOrDefault("text", "")));
                 }
             } else {
-                parts.add("[Source: " + name + " | page " + m.getOrDefault("page_label", "?") + "]\n"
-                        + m.getOrDefault("text", ""));
+                parts.add(PromptBuilder.documentBlock(name,
+                        "page " + m.getOrDefault("page_label", "?"), m.getOrDefault("text", "")));
             }
         }
 
         String context = String.join("\n\n", parts);
-        if (context.isBlank()) {
-            return "No relevant documents found.";
+        if (!context.isBlank()) {
+            log.info("[CTX] {} passages, {} chars", parts.size(), context.length());
         }
-
-        log.info("[CTX] {} passages, {} chars", parts.size(), context.length());
-
-        String prompt = """
-                You are answering questions about architecture decision records (ADRs). \
-                Use ONLY the context below; do not add information, best practices, or recommendations \
-                that are not stated in it. If the context does not answer the question, say so.
-
-                The context may use different wording from the question; look for statements that answer the question in substance, not just in matching terms.
-
-                Format your answer in two parts:
-                1. Answer: a direct answer to the question.
-                2. Related details: any rules, constraints, or examples from the context that relate to the answer, \
-                quoted or closely paraphrased. If there are none, write 'None'.
-                End with the source file name.
-
-                Question: %s
-
-                Context:
-                %s
-
-                Answer:""".formatted(query, context);
-
-        return groqChatClient.chat(prompt);
+        return new RetrievalResult(List.copyOf(hits), context);
     }
+
 }

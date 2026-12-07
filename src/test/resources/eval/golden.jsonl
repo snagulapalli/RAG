@@ -1,0 +1,14 @@
+{"id":"java-version","category":"direct","question":"What version of Java should we use for a new microservice?","answerable":true,"expectedSources":["ADR-001-sample.md"],"mustContain":[["21"]]}
+{"id":"java-paraphrase","category":"paraphrase","question":"Which JDK release did the team standardize on?","answerable":true,"expectedSources":["ADR-001-sample.md"],"mustContain":[["21"]]}
+{"id":"java-support-window","category":"detail","question":"Until when is the chosen Java LTS version supported?","answerable":true,"expectedSources":["ADR-001-sample.md"],"mustContain":[["2028"]]}
+{"id":"java-11-status","category":"detail","question":"Why was Java 11 not chosen?","answerable":true,"expectedSources":["ADR-001-sample.md"],"mustContain":[["extended support","paid"]]}
+{"id":"oisiv-enabled","category":"direct","question":"Is Open Session In View enabled on this project?","answerable":true,"expectedSources":["ADR-002_sample.md"],"mustContain":[["disabled","not enabled","off"]]}
+{"id":"manytoone-fetch","category":"detail","question":"What fetch type should @ManyToOne associations use?","answerable":true,"expectedSources":["ADR-002_sample.md"],"mustContain":[["lazy"]]}
+{"id":"lazy-init-fix","category":"paraphrase","question":"How do I resolve a LazyInitializationException?","answerable":true,"expectedSources":["ADR-002_sample.md"],"mustContain":[["join fetch"]]}
+{"id":"join-fetch-duplicates","category":"detail","question":"How do I prevent duplicate entities when using JOIN FETCH?","answerable":true,"expectedSources":["ADR-002_sample.md"],"mustContain":[["distinct"]]}
+{"id":"attention-definition","category":"direct","question":"What is the attention mechanism?","answerable":true,"expectedSources":["attention-mechanism.md"],"mustContain":[["weighted","focus"]]}
+{"id":"multi-head","category":"detail","question":"What does multi-head attention do?","answerable":true,"expectedSources":["attention-mechanism.md"],"mustContain":[["parallel"]]}
+{"id":"unanswerable-broker","category":"unanswerable","question":"Which message broker do we use for async messaging?","answerable":false,"expectedSources":[],"mustContain":[]}
+{"id":"unanswerable-cicd","category":"unanswerable","question":"Which CI/CD provider does the team use?","answerable":false,"expectedSources":[],"mustContain":[]}
+{"id":"false-premise-adr3","category":"unanswerable","question":"What Java version does ADR-003 mandate?","answerable":false,"expectedSources":[],"mustContain":[]}
+{"id":"out-of-domain","category":"unanswerable","question":"What is the capital of France?","answerable":false,"expectedSources":[],"mustContain":[]}
